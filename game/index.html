@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embervale — The Sunken Crown Road</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='34' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1626; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #fff7e6; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  .panel {
+    background: linear-gradient(160deg, rgba(24,20,38,.82), rgba(12,16,30,.78));
+    border: 1px solid rgba(255,205,120,.55); border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,240,200,.18);
+    backdrop-filter: blur(3px);
+  }
+  #quest { position: fixed; top: 16px; left: 16px; max-width: 340px; padding: 12px 16px 11px; pointer-events: none; }
+  #quest .kicker { font-size: 11px; letter-spacing: 3px; color: #ffcf7d; text-transform: uppercase; }
+  #questTitle { font-size: 21px; font-weight: bold; margin: 2px 0 3px; text-shadow: 0 2px 6px #000; }
+  #questText { font-size: 14.5px; line-height: 1.35; color: #ffeecd; }
+  #questMeta { margin-top: 6px; font-size: 13px; color: #a8e6ff; }
+  #compass {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    width: 380px; max-width: 44vw; height: 34px; overflow: hidden; pointer-events: none;
+  }
+  #compassStrip { position: absolute; top: 0; left: 0; height: 100%; white-space: nowrap; will-change: transform; }
+  #compassStrip span {
+    display: inline-block; width: 60px; text-align: center; line-height: 34px;
+    font-size: 14px; font-weight: bold; color: #ffe9bb; text-shadow: 0 1px 4px #000;
+  }
+  #compassStrip span.card { color: #ffd166; font-size: 16px; }
+  #compassMark {
+    position: absolute; left: 50%; top: 0; width: 2px; height: 100%;
+    background: #ffd166; box-shadow: 0 0 8px #ffd166; transform: translateX(-1px);
+  }
+  #minimapWrap { position: fixed; top: 16px; right: 16px; padding: 8px; pointer-events: none; text-align: center; }
+  #minimap { display: block; border-radius: 8px; }
+  #placeName { font-size: 13.5px; letter-spacing: 1.5px; color: #ffdf9e; margin-top: 5px; text-transform: uppercase; }
+  #vitals { position: fixed; left: 16px; bottom: 16px; padding: 10px 16px; pointer-events: none; min-width: 230px; }
+  #hearts { font-size: 21px; letter-spacing: 3px; color: #ff6b81; text-shadow: 0 2px 6px #000; }
+  #hearts .dim { color: rgba(255,255,255,.25); }
+  .bar { height: 9px; border-radius: 5px; background: rgba(255,255,255,.16); margin-top: 7px; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 5px; transition: width .15s; }
+  #staminaFill { background: linear-gradient(90deg, #57cc99, #b7f0c9); width: 100%; }
+  #counts { margin-top: 7px; font-size: 14.5px; color: #ffe9bb; }
+  #counts b { color: #ffd166; }
+  #hint {
+    position: fixed; right: 16px; bottom: 16px; padding: 9px 14px; pointer-events: none;
+    font-size: 13px; line-height: 1.55; color: #e8f2ff; text-align: right;
+  }
+  #hint b { color: #ffd166; font-family: inherit; }
+  #prompt {
+    position: fixed; left: 50%; bottom: 21%; transform: translateX(-50%);
+    padding: 8px 18px; font-size: 17px; pointer-events: none; display: none; white-space: nowrap;
+  }
+  #prompt b { color: #ffd166; }
+  #toast {
+    position: fixed; left: 50%; top: 17%; transform: translateX(-50%); text-align: center;
+    pointer-events: none; opacity: 0; transition: opacity .45s; width: 90vw;
+  }
+  #toast .big { font-size: 42px; font-weight: bold; letter-spacing: 4px; color: #fff3d6; text-shadow: 0 3px 14px #000, 0 0 34px rgba(255,180,60,.55); }
+  #toast .small { font-size: 17px; color: #ffe0a3; letter-spacing: 2px; text-shadow: 0 2px 8px #000; margin-top: 2px; }
+  #banner {
+    position: fixed; left: 50%; bottom: 30%; transform: translateX(-50%);
+    padding: 10px 22px; font-size: 18px; pointer-events: none; display: none; white-space: nowrap;
+  }
+  #hurt {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(200,20,30,.55) 100%);
+  }
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; z-index: 5;
+  }
+  #title { background: linear-gradient(180deg, rgba(8,12,28,.18) 0%, rgba(8,12,28,0) 42%, rgba(8,10,24,.72) 100%); justify-content: flex-end; padding-bottom: 5vh; }
+  #title h1 {
+    font-size: clamp(52px, 9vw, 104px); letter-spacing: 12px; line-height: 1;
+    color: #fff3d6; text-shadow: 0 4px 0 #7a4a12, 0 10px 34px rgba(0,0,0,.75), 0 0 60px rgba(255,170,50,.45);
+  }
+  #title h2 { font-size: clamp(17px, 2.6vw, 26px); letter-spacing: 6px; color: #ffd166; margin: 8px 0 14px; text-transform: uppercase; text-shadow: 0 2px 10px #000; }
+  #title p { max-width: 720px; font-size: 17px; line-height: 1.5; color: #fff7e6; text-shadow: 0 2px 8px #000; }
+  .btn {
+    margin-top: 20px; font-family: inherit; font-size: 21px; letter-spacing: 2px; cursor: pointer;
+    color: #2a1a05; background: linear-gradient(180deg, #ffe3a1, #ffb84d); border: 2px solid #fff0c4;
+    border-radius: 999px; padding: 13px 42px; box-shadow: 0 8px 26px rgba(0,0,0,.55), 0 0 26px rgba(255,180,60,.4);
+  }
+  .btn:hover { filter: brightness(1.08); }
+  #title .keys { margin-top: 16px; font-size: 14.5px; color: #ffeecd; text-shadow: 0 2px 6px #000; line-height: 1.7; }
+  #title .keys b { color: #ffd166; }
+  #mapOverlay, #pauseOverlay, #winOverlay { background: rgba(6,10,22,.72); display: none; }
+  #mapOverlay h2, #pauseOverlay h2, #winOverlay h2 { font-size: 34px; letter-spacing: 6px; color: #fff3d6; margin-bottom: 12px; text-shadow: 0 3px 12px #000; }
+  #bigmap { border: 2px solid rgba(255,205,120,.7); border-radius: 14px; box-shadow: 0 14px 44px rgba(0,0,0,.6); max-width: 92vw; max-height: 76vh; }
+  .overlay .sub { margin-top: 12px; font-size: 16px; color: #ffe0a3; }
+  #winStats { font-size: 19px; line-height: 1.75; color: #fff7e6; }
+  #winStats b { color: #ffd166; }
+  #dialog {
+    position: fixed; left: 50%; bottom: 7%; transform: translateX(-50%); width: min(680px, 92vw);
+    padding: 16px 22px 14px; display: none; z-index: 4;
+  }
+  #dialogName { color: #ffd166; letter-spacing: 2px; font-size: 13px; text-transform: uppercase; }
+  #dialogText { font-size: 19px; line-height: 1.45; margin-top: 4px; }
+  #dialogNext { text-align: right; font-size: 13px; color: #a8e6ff; margin-top: 8px; }
+  body.on-title #quest, body.on-title #compass, body.on-title #minimapWrap,
+  body.on-title #vitals, body.on-title #hint { display: none; }
+</style>
+</head>
+<body class="on-title">
+<canvas id="scene"></canvas>
+
+<div id="quest" class="panel">
+  <div class="kicker">✦ Main Quest</div>
+  <div id="questTitle">The Sunken Crown Road</div>
+  <div id="questText">Speak with Elder Mara in Brindle Village.</div>
+  <div id="questMeta"></div>
+</div>
+
+<div id="compass" class="panel"><div id="compassStrip"></div><div id="compassMark"></div></div>
+
+<div id="minimapWrap" class="panel">
+  <canvas id="minimap" width="176" height="176"></canvas>
+  <div id="placeName">Brindle Village</div>
+</div>
+
+<div id="vitals" class="panel">
+  <div id="hearts"></div>
+  <div class="bar"><div id="staminaFill"></div></div>
+  <div id="counts">☀ Sun Shards <b id="shardCount">0 / 6</b> &nbsp;·&nbsp; 🗺 Places <b id="placeCount">0 / 8</b></div>
+</div>
+
+<div id="hint" class="panel">
+  <b>W A S D</b> walk · <b>Shift</b> run · <b>Space</b> leap<br>
+  <b>Drag mouse</b> look · <b>Wheel</b> zoom · <b>E</b> talk / use<br>
+  <b>F</b> ride Sun Cart · <b>Click / J</b> sword · <b>M</b> map · <b>P</b> pause
+</div>
+
+<div id="prompt" class="panel"></div>
+<div id="banner" class="panel"></div>
+<div id="toast"><div class="big"></div><div class="small"></div></div>
+<div id="hurt"></div>
+
+<div id="dialog" class="panel">
+  <div id="dialogName">Elder Mara</div>
+  <div id="dialogText"></div>
+  <div id="dialogNext">Press <b>E</b> to continue ▸</div>
+</div>
+
+<div id="title" class="overlay">
+  <h1>EMBERVALE</h1>
+  <h2>The Sunken Crown Road</h2>
+  <p>An open world of one island: a village, a windmill hill, a mirror lake, a pine tower,
+     a lighthouse coast and a sleeping volcano. Walk it, or ride the Sun Cart.
+     Gather the Sun Shards, light the three Waybeacons, face the Ash Wolves,
+     and bring the Sunken Crown home.</p>
+  <button class="btn" id="startBtn">▶ &nbsp;BEGIN THE ROAD</button>
+  <div class="keys">
+    <b>WASD</b> walk &nbsp;·&nbsp; <b>drag</b> look &nbsp;·&nbsp; <b>E</b> talk &nbsp;·&nbsp;
+    <b>F</b> ride the Sun Cart &nbsp;·&nbsp; <b>click</b> sword &nbsp;·&nbsp; <b>M</b> world map
+  </div>
+</div>
+
+<div id="mapOverlay" class="overlay">
+  <h2>MAP OF EMBERVALE</h2>
+  <canvas id="bigmap" width="860" height="620"></canvas>
+  <div class="sub">The gold road links every landmark · ✦ is your quest · press <b>M</b> or <b>Esc</b> to return</div>
+</div>
+
+<div id="pauseOverlay" class="overlay">
+  <h2>PAUSED</h2>
+  <div class="sub">The road waits for you.</div>
+  <button class="btn" id="resumeBtn">▶ &nbsp;CONTINUE</button>
+  <button class="btn" id="restartBtn">↺ &nbsp;RESTART THE ROAD</button>
+</div>
+
+<div id="winOverlay" class="overlay">
+  <h2>👑 THE CROWN COMES HOME</h2>
+  <div id="winStats"></div>
+  <button class="btn" id="againBtn">↺ &nbsp;WALK THE ROAD AGAIN</button>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
